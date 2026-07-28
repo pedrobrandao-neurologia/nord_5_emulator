@@ -322,6 +322,7 @@
     <h3>Sample Synth</h3>
     <ul>
       <li>Attack e Decay/Release como no painel real; <strong>Timbre</strong> Soft/Bright; <strong>Unison</strong> engorda com vozes desafinadas; <strong>Vibrato</strong> = Tru-Vibrato.</li>
+      <li>O <strong>banco B</strong> de programas (B:11–B:22) traz timbres inspirados na biblioteca do GarageBand/Logic: texturas glitch, pads Jupiter, string machines, lead Minimoog e pads de formantes.</li>
     </ul>
     <h3>Efeitos</h3>
     <ul>
@@ -332,7 +333,7 @@
       <li>Toque: mais perto da borda de baixo da tecla = mais forte; deslize = glissando; multitoque = acordes.</li>
       <li>Computador: <kbd>A</kbd>–<kbd>;</kbd> tocam notas, <kbd>Z</kbd>/<kbd>X</kbd> mudam a oitava, <kbd>Espaço</kbd> é o pedal de sustain.</li>
       <li><strong>KB Touch</strong> muda a curva de dinâmica (3 curvas, como no original).</li>
-      <li>MIDI: conecte um teclado (Chrome/Edge); o pedal CC64 funciona.</li>
+      <li>MIDI: conecte um teclado (Chrome/Edge); funcionam o pedal (CC64), a mod wheel (CC1 → vibrato), expression (CC11 → volume) e aftertouch de canal (→ vibrato).</li>
       <li><strong>● Rec</strong> grava e baixa o áudio ao parar. Configurações ficam salvas no navegador.</li>
     </ul>
     <p style="margin-top:10px;font-size:11px;color:#b39a86">Emulação educacional por síntese (Web Audio) inspirada no painel do Nord Piano 5. Não usa samples nem software da Clavia; "Nord" é marca da Clavia DMI AB.</p>
@@ -389,6 +390,28 @@ const SYNTH_INSTS=[
   {name:"Marimba",       kind:"perc", ratio:3.93, dec:0.45},
   {name:"Vibraphone",    kind:"perc", ratio:3.98, dec:2.6, trem:true},
   {name:"Wood Flute",    kind:"flute"},
+  /* ---- Banco B: timbres inspirados na biblioteca GarageBand/Logic Pro ----
+     NOTA SOBRE FILTRO 12 dB vs 24 dB:
+     o BiquadFilterNode "lowpass" do Web Audio tem slope de 12 dB/oct.
+     Os valores de referência dos presets (presets/garageband-factory-bank.json)
+     assumem LP24 nos itens Orbiting Jupiter, 70s Analog Lead e Epic Syn
+     Strings. Como aqui o filtro é de 12 dB, os cutoffs abaixo já foram
+     compensados: ~30-40% mais baixos que no JSON, resonance (Q) ~15-20%
+     maior e envelope de filtro com excursão maior. Se você portar estes
+     presets para um engine com LP24 real, use os cutoffs do JSON sem
+     compensação. */
+  {name:"Digital Errors", kind:"sub", osc:"square", nv:2, det:35, cut:1500, q:6, noise:.25,
+   lfos:[{type:"sh",rate:11,dest:"cutoff",amt:1300},{type:"sh",rate:7,dest:"pitch",amt:22}]},
+  {name:"Orbiting Jupiter",kind:"sub", osc:"sawtooth", nv:2, det:12, cut:1500, q:.9, fenvAtk:1.2, fenvFrom:.3},
+  {name:"Dusty Strings", kind:"sub", osc:"sawtooth", nv:2, det:9, cut:1900, q:.6, drive:.22, noise:.05,
+   extra:[{type:"square",det:-6,g:.35}]},
+  {name:"70s Analog Lead",kind:"sub", osc:"sawtooth", nv:3, det:7, cut:1300, q:4.5, drive:.4, glide:.06, fenvDec:.35},
+  {name:"Epic Syn Strings",kind:"sub", osc:"sawtooth", nv:3, det:9, oct2:true, cut:2400, q:.55},
+  {name:"Jitter Strings", kind:"sub", osc:"sawtooth", nv:3, det:9, cut:2200, q:.6,
+   lfos:[{type:"sh",rate:5.5,dest:"pitch",amt:7},{type:"sh",rate:4.2,dest:"amp",amt:.22}]},
+  {name:"Airways",       kind:"sub", osc:"sawtooth", nv:2, det:6, cut:2200, q:.7, noise:.18,
+   formants:[{f:780,q:9},{f:1150,q:10}],
+   lfos:[{type:"sine",rate:.15,dest:"cutoff",amt:450}]},
 ];
 
 /* ---------------- estado ---------------- */
@@ -429,6 +452,15 @@ const PROGRAMS=[
  {num:"A:22",name:"Pad Below · Grand Above",set:s=>{s.piano.A={on:true,model:0,level:.9,octave:0,timbre:0};s.piano.B.on=false;s.piano.zone=1;s.synth.A={on:true,inst:2,level:.55,attack:.7,decay:.75,octave:0,filter:1,unison:2};s.synth.B.on=false;s.synth.zone=2;s.fx.rev={on:true,amt:.35,algo:3};s.fx.mod.on=false;s.fx.dly.on=false;}},
  {num:"A:23",name:"Vibraphone Dream",set:s=>{s.piano.A.on=false;s.piano.B.on=false;s.synth.A={on:true,inst:6,level:.7,attack:0,decay:.75,octave:0,filter:0,unison:0};s.synth.B={on:true,inst:2,level:.35,attack:.8,decay:.8,octave:0,filter:1,unison:1};s.synth.zone=0;s.fx.dly={on:true,amt:.35,time:.42,ping:true};s.fx.rev={on:true,amt:.4,algo:4};s.fx.mod.on=false;}},
  {num:"A:24",name:"French Harpsi",set:s=>{s.piano.A={on:true,model:8,level:.9,octave:0,timbre:0};s.piano.B={on:true,model:8,level:.6,octave:1,timbre:0};s.piano.detune=1;s.synth.A.on=false;s.synth.B.on=false;s.fx.rev={on:true,amt:.3,algo:1};s.fx.mod.on=false;s.fx.dly.on=false;}},
+ /* ---- Banco B: presets inspirados na biblioteca GarageBand/Logic Pro ---- */
+ {num:"B:11",name:"Digital Errors",set:s=>{s.piano.A.on=false;s.piano.B.on=false;s.synth.A={on:true,inst:8,level:.6,attack:.15,decay:.5,octave:0,filter:0,unison:0};s.synth.B.on=false;s.synth.vib=false;s.fx.mod.on=false;s.fx.dly={on:true,amt:.55,time:.14,ping:true};s.fx.rev={on:true,amt:.18,algo:1};s.fx.comp.on=false;s.piano.zone=0;s.synth.zone=0;}},
+ {num:"B:12",name:"Orbiting Jupiter",set:s=>{s.piano.A.on=false;s.piano.B.on=false;s.synth.A={on:true,inst:9,level:.68,attack:.62,decay:.82,octave:0,filter:0,unison:2};s.synth.B.on=false;s.synth.vib=false;s.fx.mod={on:true,type:1,amt:.6};s.fx.dly.on=false;s.fx.rev={on:true,amt:.38,algo:3};s.fx.comp.on=false;s.piano.zone=0;s.synth.zone=0;}},
+ {num:"B:13",name:"Dusty Strings",set:s=>{s.piano.A.on=false;s.piano.B.on=false;s.synth.A={on:true,inst:10,level:.62,attack:.72,decay:.73,octave:0,filter:0,unison:1};s.synth.B.on=false;s.synth.vib=false;s.fx.mod={on:true,type:0,amt:.7};s.fx.dly.on=false;s.fx.rev={on:true,amt:.22,algo:2};s.fx.comp.on=false;s.piano.zone=0;s.synth.zone=0;}},
+ {num:"B:14",name:"Oak Piano Dream",set:s=>{s.piano.A={on:true,model:9,level:.85,octave:0,timbre:0};s.piano.B.on=false;s.piano.detune=0;s.synth.A={on:true,inst:2,level:.3,attack:.76,decay:.82,octave:0,filter:1,unison:1};s.synth.B.on=false;s.synth.vib=false;s.fx.mod={on:true,type:0,amt:.25};s.fx.dly.on=false;s.fx.rev={on:true,amt:.5,algo:4};s.fx.comp.on=false;s.piano.zone=0;s.synth.zone=0;}},
+ {num:"B:15",name:"70s Analog Lead",set:s=>{s.piano.A.on=false;s.piano.B.on=false;s.synth.A={on:true,inst:11,level:.78,attack:.06,decay:.6,octave:0,filter:0,unison:0};s.synth.B.on=false;s.synth.vib=true;s.fx.mod.on=false;s.fx.dly={on:true,amt:.15,time:.31,ping:false};s.fx.rev={on:true,amt:.15,algo:1};s.fx.comp.on=true;s.piano.zone=0;s.synth.zone=0;}},
+ {num:"B:16",name:"Epic Syn Strings",set:s=>{s.piano.A.on=false;s.piano.B.on=false;s.synth.A={on:true,inst:12,level:.7,attack:.83,decay:.95,octave:0,filter:0,unison:3};s.synth.B.on=false;s.synth.vib=false;s.fx.mod={on:true,type:1,amt:.5};s.fx.dly.on=false;s.fx.rev={on:true,amt:.4,algo:4};s.fx.comp.on=false;s.piano.zone=0;s.synth.zone=0;}},
+ {num:"B:21",name:"Jitter Strings",set:s=>{s.piano.A.on=false;s.piano.B.on=false;s.synth.A={on:true,inst:13,level:.66,attack:.67,decay:.85,octave:0,filter:0,unison:2};s.synth.B.on=false;s.synth.vib=false;s.fx.mod.on=false;s.fx.dly.on=false;s.fx.rev={on:true,amt:.33,algo:3};s.fx.comp.on=false;s.piano.zone=0;s.synth.zone=0;}},
+ {num:"B:22",name:"Airways",set:s=>{s.piano.A.on=false;s.piano.B.on=false;s.synth.A={on:true,inst:14,level:.62,attack:.87,decay:.95,octave:0,filter:0,unison:1};s.synth.B.on=false;s.synth.vib=false;s.fx.mod={on:true,type:0,amt:.3};s.fx.dly.on=false;s.fx.rev={on:true,amt:.55,algo:4};s.fx.comp.on=false;s.piano.zone=0;s.synth.zone=0;}},
 ];
 
 /* ---------------- áudio: cadeia de efeitos ---------------- */
@@ -535,6 +567,15 @@ function initAudio(){
   syncFx();
 }
 
+/* modulação de performance MIDI: CC1 (mod wheel), CC11 (expression), aftertouch */
+let cc1=0,chanAT=0,expr=1;
+function updatePerfMod(){
+  if(!ctx)return;
+  const t=ctx.currentTime,wheel=Math.max(cc1,chanAT);
+  vibDepth.gain.setTargetAtTime((S.synth.vib?9:0)+wheel*14,t,.04);
+  masterG.gain.setTargetAtTime(S.master*(0.25+0.75*expr),t,.03);
+}
+
 function syncFx(){
   if(!ctx)return;
   const t=ctx.currentTime,f=S.fx;
@@ -554,8 +595,7 @@ function syncFx(){
   eqHi.gain.setTargetAtTime(f.eq.on?f.eq.treble*15:0,t,.03);
   if(f.comp.on){compN.threshold.setTargetAtTime(-16,t,.05);compN.ratio.setTargetAtTime(4,t,.05);}
   else{compN.threshold.setTargetAtTime(0,t,.05);compN.ratio.setTargetAtTime(1,t,.05);}
-  masterG.gain.setTargetAtTime(S.master,t,.02);
-  vibDepth.gain.setTargetAtTime(S.synth.vib?9:0,t,.05);
+  updatePerfMod();
   updateStringRes();
 }
 function updateStringRes(){
@@ -570,6 +610,26 @@ const active=new Map();      /* midi -> [voice,...] */
 const sustained=new Set();
 
 function noiseSrc(){const s=ctx.createBufferSource();s.buffer=noiseBuf;return s;}
+
+/* LFO sample & hold: buffer em degraus aleatórios, tocado em loop */
+const shCache={};
+function shBuffer(rate){
+  const key=Math.round(rate*10);
+  if(!shCache[key]){
+    const len=Math.floor(ctx.sampleRate*2),buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=buf.getChannelData(0),step=Math.max(1,Math.floor(ctx.sampleRate/rate));
+    let v=0;
+    for(let i=0;i<len;i++){if(i%step===0)v=Math.random()*2-1;d[i]=v;}
+    shCache[key]=buf;
+  }
+  return shCache[key];
+}
+function driveShaper(k){
+  const n=1024,c=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*(1+k*6));}
+  const ws=ctx.createWaveShaper();ws.curve=c;return ws;
+}
+const glideMem=new WeakMap();   /* última fundamental por camada (portamento) */
 
 function timbreChain(input,timbre,type){
   /* devolve nó final após shaping do Timbre/Dyno */
@@ -741,10 +801,30 @@ function synthLayerVoice(L,midi,vel,t){
   const oscs=[];
   let tail=env;
 
+  /* LFOs por instrumento (sine/triangle ou sample&hold) */
+  const pitchLfo=[],ampLfo=[],cutLfo=[],filterFreqs=[];
+  (inst.lfos||[]).forEach(sp=>{
+    let src;
+    if(sp.type==="sh"){src=ctx.createBufferSource();src.buffer=shBuffer(sp.rate);src.loop=true;}
+    else{src=ctx.createOscillator();src.type=sp.type;src.frequency.value=sp.rate;}
+    src.start(t);oscs.push(src);
+    const dg=g(sp.amt);src.connect(dg);
+    ({pitch:pitchLfo,amp:ampLfo,cutoff:cutLfo})[sp.dest].push(dg);
+  });
+  /* portamento: última fundamental tocada nesta camada */
+  const prevF=inst.glide?glideMem.get(L):null;
+  if(inst.glide)glideMem.set(L,f);
+
   function addOsc(type,det,gain,fr){
-    const o=ctx.createOscillator();o.type=type;o.frequency.value=fr||f;
+    const o=ctx.createOscillator();o.type=type;
+    const target=fr||f;
+    if(prevF&&Math.abs(prevF-f)>0.5){
+      o.frequency.setValueAtTime(target*prevF/f,t);
+      o.frequency.exponentialRampToValueAtTime(target,t+inst.glide);
+    }else o.frequency.value=target;
     o.detune.value=det;
     vibDepth.connect(o.detune);
+    pitchLfo.forEach(pm=>pm.connect(o.detune));
     const og=g(gain);o.connect(og).connect(env);
     o.start(t);oscs.push(o);
   }
@@ -785,16 +865,44 @@ function synthLayerVoice(L,midi,vel,t){
         if(inst.oct2)addOsc(inst.osc,det,0.5/(inst.nv*Math.sqrt(nUni)),f*2);
       }
     }
+    (inst.extra||[]).forEach(x=>addOsc(x.type,x.det||0,x.g,f*(x.ratio||1)));
+    if(inst.noise){                       /* ruído no mixer, passa pelo filtro */
+      const n=noiseSrc();n.loop=true;
+      const ng=g(inst.noise);
+      n.connect(ng).connect(env);n.start(t);oscs.push(n);
+    }
     const lp=bq("lowpass",inst.cut,inst.q);
+    filterFreqs.push(lp.frequency);
     if(inst.fenv){lp.frequency.setValueAtTime(inst.cut*0.4,t);
       lp.frequency.setTargetAtTime(inst.cut*(0.7+vel),t+0.01,0.18);}
-    const old=env;
-    tail=g(1);old.connect(lp).connect(tail);
+    if(inst.fenvAtk){                     /* ENV2 attack: filtro abre lentamente */
+      lp.frequency.setValueAtTime(inst.cut*(inst.fenvFrom||0.3),t);
+      lp.frequency.setTargetAtTime(inst.cut,t+0.01,inst.fenvAtk);}
+    if(inst.fenvDec){                     /* ENV2 decay: pluck de filtro (lead) */
+      lp.frequency.setValueAtTime(clamp(inst.cut*(0.6+1.8*vel),80,12000),t);
+      lp.frequency.setTargetAtTime(inst.cut*0.5,t+0.02,inst.fenvDec);}
+    let chain=lp;
+    if(inst.drive){
+      const ws=driveShaper(inst.drive),mk=g(1/(1+inst.drive*3));
+      chain.connect(ws).connect(mk);chain=mk;
+    }
+    if(inst.formants){                    /* picos BP paralelos (vogal) */
+      const fm=g(1);
+      inst.formants.forEach(sp=>{
+        const b=bq("bandpass",sp.f,sp.q);
+        filterFreqs.push(b.frequency);
+        chain.connect(b).connect(fm);
+      });
+      chain=fm;
+    }
+    cutLfo.forEach(l=>filterFreqs.forEach(p=>l.connect(p)));
+    tail=g(1);env.connect(lp);chain.connect(tail);
   }
 
   let end=tail;
   if(L.filter===1){const lp2=bq("lowpass",1500,.5);end.connect(lp2);end=lp2;}
   else if(L.filter===2){const hs=bq("highshelf",2600,.7,5);end.connect(hs);end=hs;}
+  if(ampLfo.length){const am=g(1);ampLfo.forEach(l=>l.connect(am.gain));end.connect(am);end=am;}
   end.connect(out);
   const lg=g(L.level);
   out.connect(lg).connect(busIn);
@@ -1210,6 +1318,9 @@ function onMIDI(e){
   if(cmd===0x90&&d2>0){noteOn(d1,d2/127);pressVisual(d1);}
   else if(cmd===0x80||(cmd===0x90&&d2===0)){lift(d1);}
   else if(cmd===0xB0&&d1===64){midiPedal=d2>=64;refreshSustain();}
+  else if(cmd===0xB0&&d1===1){cc1=d2/127;updatePerfMod();}
+  else if(cmd===0xB0&&d1===11){expr=d2/127;updatePerfMod();}
+  else if(cmd===0xD0){chanAT=d1/127;updatePerfMod();}
 }
 
 /* ---------------- gravação ---------------- */
